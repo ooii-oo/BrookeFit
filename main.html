@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrookeFit - Your Workout Buddy</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- ECharts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --primary-bg: #fdfdfd; 
+            --card-bg: #ffffff;
+            --text-main: #4b4b4b;
+            --text-sub: #9ca3af;
+            --app-orange: #ffc800; /* Brooke Yellow */
+            --app-orange-light: #fff8e1;
+            --app-green: #58cc02; 
+            --app-blue: #1cb0f6;
+            --app-red: #ff4b4b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, .rounded-font, button {
+            font-family: 'Nunito', sans-serif;
+        }
+
+        /* Card Style */
+        .app-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 6px 0 #e5e7eb;
+            border: 2px solid #e5e7eb;
+            transition: transform 0.1s ease;
+        }
+        .app-card:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #e5e7eb;
+        }
+
+        /* Yellow Accent Card */
+        .app-card.accent-yellow {
+            border-color: #fde047;
+            box-shadow: 0 6px 0 #fde047;
+        }
+        .app-card.accent-yellow:active {
+            box-shadow: 0 2px 0 #fde047;
+        }
+
+        /* Heatmap Cells */
+        .heat-cell {
+            width: 100%;
+            padding-bottom: 100%;
+            border-radius: 8px;
+            background-color: #f3f4f6;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #9ca3af;
+            font-weight: bold;
+            overflow: hidden;
+        }
+        .heat-cell-content {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            line-height: 1;
+        }
+        
+        .heat-cell.empty { background-color: transparent; cursor: default; }
+        .heat-cell.active-low { background-color: #fef08a; color: #854d0e; }
+        .heat-cell.active-med { background-color: #facc15; color: #713f12; }
+        .heat-cell.active-high { background-color: #ffc800; color: #451a03; }
+        
+        .heat-cell:not(.empty):hover { transform: scale(1.15); z-index: 10; border: 2px solid #4b4b4b; }
+        .heat-cell.selected {
+            border: 3px solid #4b4b4b;
+            transform: scale(1.1);
+            color: #4b4b4b;
+        }
+
+        /* Day Number */
+        .cell-day {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 9px;
+            line-height: 1;
+            opacity: 0.7;
+        }
+
+        /* Mood Emoji */
+        .cell-mood {
+            position: absolute;
+            bottom: 1px;
+            right: 1px;
+            font-size: 10px;
+            line-height: 1;
+            background: rgba(255,255,255,0.7);
+            border-radius: 50%;
+            padding: 1px;
+        }
+
+        /* Year View Cells */
+        .year-cell {
+            padding: 1rem;
+            border-radius: 8px;
+            background-color: #f3f4f6;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #9ca3af;
+            font-weight: bold;
+            height: 64px;
+        }
+        .year-cell.active-low { background-color: #fef08a; color: #854d0e; }
+        .year-cell.active-med { background-color: #facc15; color: #713f12; }
+        .year-cell.active-high { background-color: #ffc800; color: #451a03; }
+        .year-cell:hover { transform: scale(1.05); z-index: 10; border: 2px solid #4b4b4b; }
+        .year-cell.selected {
+            border: 3px solid #4b4b4b;
+            transform: scale(1.05);
+            color: #4b4b4b;
+        }
+        .year-cell-month {
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+        .year-cell-kcal {
+            font-size: 10px;
+            opacity: 0.8;
+        }
+
+        /* Weekday Header */
+        .week-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+        .week-day {
+            font-size: 0.7rem;
+            color: #d97706; /* Dark Yellow */
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        /* Mascot Container */
+        .mascot-container {
+            position: relative;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        /* Speech Bubble */
+        .bubble {
+            position: absolute;
+            background: #fff;
+            border: 3px solid #4b4b4b;
+            border-radius: 20px;
+            padding: 12px 18px;
+            font-size: 15px;
+            font-weight: 800;
+            font-family: 'Nunito', sans-serif;
+            color: #4b4b4b;
+            box-shadow: 4px 4px 0 rgba(0,0,0,0.1);
+            bottom: 210px; 
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            opacity: 0;
+            animation: bubblePop 0.5s 0.2s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 20;
+            max-width: 250px;
+            text-align: center;
+            white-space: normal;
+            line-height: 1.2;
+            transition: bottom 0.3s ease;
+        }
+        
+        .bubble.no-hat {
+            bottom: 160px;
+        }
+
+        .bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #4b4b4b transparent transparent transparent;
+        }
+        .bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 8px 8px 0;
+            border-style: solid;
+            border-color: #fff transparent transparent transparent;
+            z-index: 1;
+        }
+
+        @keyframes bubblePop { 
+            0% { opacity: 0; transform: translateX(-50%) scale(0.8); }
+            100% { opacity: 1; transform: translateX(-50%) scale(1); } 
+        }
+
+        /* Hidden Inputs */
+        .date-picker-trigger { position: relative; cursor: pointer; }
+        .date-input-hidden { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .file-input-hidden { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+
+        .bounce-ball { animation: bounceBall 0.8s infinite alternate ease-in; }
+        @keyframes bounceBall { from { transform: translateY(0); } to { transform: translateY(25px); } }
+
+        .cry-shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .tear-stream {
+            animation: tearFlow 1.5s infinite linear;
+        }
+        @keyframes tearFlow {
+            0% { stroke-dashoffset: 20; opacity: 0.5; }
+            100% { stroke-dashoffset: 0; opacity: 0.8; }
+        }
+
+        .mascot-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .mascot-interactive {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .mascot-interactive:active {
+            transform: scale(0.95);
+        }
+
+        .processing-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            border-radius: 24px;
+        }
+
+        /* --- SPLASH SCREEN --- */
+        #splashScreen {
+            position: fixed;
+            inset: 0;
+            background-color: #ffffff;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease-out;
+        }
+        
+        .logo-draw path {
+            stroke-dasharray: 400;
+            stroke-dashoffset: 400;
+            animation: draw 1.5s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+        }
+        
+        @keyframes draw { to { stroke-dashoffset: 0; } }
+
+        .logo-fill { opacity: 0; animation: fadeInLogo 0.5s 1.2s forwards; }
+        @keyframes fadeInLogo { to { opacity: 1; } }
+
+        .splash-text {
+            font-family: 'Nunito', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #4b4b4b;
+            margin-top: 1rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUpText 0.6s 1.5s forwards cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes fadeInUpText { to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- SPLASH SCREEN -->
+    <div id="splashScreen">
+        <div class="w-32 h-32 relative">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+                <!-- Outline -->
+                <path d="M20 5 Q 5 5 5 20 L 5 80 Q 5 95 20 95 L 80 95 Q 95 95 95 80 L 95 20 Q 95 5 80 5 Z" fill="none" stroke="#ffc800" stroke-width="6" class="logo-draw" stroke-linecap="round" />
+                <!-- Fill -->
+                <path d="M20 5 Q 5 5 5 20 L 5 80 Q 5 95 20 95 L 80 95 Q 95 95 95 80 L 95 20 Q 95 5 80 5 Z" fill="#ffc800" class="logo-fill" />
+                <text x="50" y="70" font-family="'Nunito', sans-serif" font-weight="900" font-size="60" fill="white" text-anchor="middle" class="logo-fill">B</text>
+            </svg>
+        </div>
+        <h1 class="splash-text">BrookeFit</h1>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b-2 border-gray-100 px-6 py-4 flex justify-between items-center shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="bg-[#ffc800] text-white w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-xl shadow-[0_4px_0_#d97706] hover:scale-105 transition-transform cursor-pointer" onclick="audioManager.play('happy')">
+                B
+            </div>
+            
+            <button onclick="toggleLanguage()" class="bg-yellow-50 hover:bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors flex items-center gap-1 border-2 border-transparent">
+                <i data-lucide="globe" class="w-4 h-4"></i>
+                <span id="langBtnText">EN/中</span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+             <div class="flex items-center gap-1 mr-2 bg-gray-50 rounded-lg p-1 border border-gray-200">
+                <button onclick="changeDate(-1)" class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-white hover:text-[#ffc800] transition-colors">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <div class="date-picker-trigger group px-2 relative">
+                    <div class="flex items-baseline gap-1 cursor-pointer">
+                        <h2 class="text-lg font-extrabold text-[#4b4b4b]" id="displayDateRange">May</h2>
+                    </div>
+                    <input type="date" id="datePicker" class="date-input-hidden">
+                </div>
+                <button onclick="changeDate(1)" class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-white hover:text-[#ffc800] transition-colors">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 bg-yellow-100 px-3 py-2 rounded-xl border-2 border-yellow-200 hidden md:flex shadow-sm">
+                <i data-lucide="flame" class="w-5 h-5 text-orange-500 fill-current"></i>
+                <span class="text-yellow-800 font-extrabold text-sm" id="streakBadge">3 Day Streak</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-3xl mx-auto px-6 pt-8 space-y-8">
+
+        <!-- Core Section -->
+        <section class="app-card p-6 flex flex-col md:flex-row gap-6 items-center justify-between fade-in relative overflow-visible">
+            
+            <!-- Mascot (Brooke) -->
+            <div class="w-full md:w-1/3 relative mascot-container pt-4">
+                <div class="bubble" id="mascotBubble">Let's go! 🏀</div>
+                <div id="mascotSVG" class="w-40 h-40 filter drop-shadow-lg transform transition-transform duration-300 mascot-interactive" onclick="handleMascotClick()">
+                    <!-- Dynamic SVG -->
+                </div>
+                <div class="mt-4 bg-yellow-400 text-white px-4 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase shadow-sm">
+                    BrookeFit
+                </div>
+            </div>
+
+            <!-- Calendar -->
+            <div class="w-full md:w-2/3">
+                <div class="flex justify-between items-end mb-4">
+                    <div>
+                        <p class="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1 flex items-center gap-1">
+                            <i data-lucide="calendar-check" class="w-3 h-3 text-[#ffc800]"></i> 
+                            <span id="consistencyLabel">Consistency</span>
+                        </p>
+                        <h3 class="text-xl font-extrabold text-[#4b4b4b]" id="currentDateFull">May 20, 2024</h3>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-3xl font-extrabold text-[#4b4b4b] tabular-nums" id="completionRate">100%</p>
+                        <p class="text-xs text-green-600 font-bold bg-green-100 px-2 py-0.5 rounded-full" id="goalMetLabel">Goal Met</p>
+                    </div>
+                </div>
+                
+                <!-- View Switcher -->
+                <div class="flex bg-gray-100 p-1 rounded-xl mb-4">
+                    <button onclick="switchView('week')" class="flex-1 py-1.5 rounded-lg text-sm font-bold transition-colors view-btn" id="viewBtnWeek">Week</button>
+                    <button onclick="switchView('month')" class="flex-1 py-1.5 rounded-lg text-sm font-bold transition-colors view-btn bg-white shadow-sm text-[#ffc800]" id="viewBtnMonth">Month</button>
+                    <button onclick="switchView('year')" class="flex-1 py-1.5 rounded-lg text-sm font-bold transition-colors view-btn" id="viewBtnYear">Year</button>
+                </div>
+
+                <!-- Weekday Headers -->
+                <div class="week-grid" id="weekGridHeader">
+                    <div class="week-day">Sun</div>
+                    <div class="week-day">Mon</div>
+                    <div class="week-day">Tue</div>
+                    <div class="week-day">Wed</div>
+                    <div class="week-day">Thu</div>
+                    <div class="week-day">Fri</div>
+                    <div class="week-day">Sat</div>
+                </div>
+
+                <!-- Grid -->
+                <div id="calendarGrid"></div>
+            </div>
+        </section>
+
+        <!-- Data Content -->
+        <div id="dataContent" class="space-y-6 fade-in delay-100">
+            <!-- Stats -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="app-card p-5 relative overflow-hidden group hover:border-yellow-300 transition-colors">
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="bg-yellow-100 p-2 rounded-xl text-yellow-600"><i data-lucide="timer" class="w-5 h-5"></i></div>
+                            <span class="text-sm font-extrabold text-gray-500 uppercase" id="labelTime">Time</span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-[#4b4b4b]" id="totalTime">00:00</p>
+                    </div>
+                    <div class="absolute -right-4 -bottom-4 w-16 h-16 bg-yellow-50 rounded-full z-0 group-hover:bg-yellow-100 transition-colors"></div>
+                </div>
+                <div class="app-card p-5 relative overflow-hidden group hover:border-red-300 transition-colors">
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="bg-red-100 p-2 rounded-xl text-[#ff4b4b]"><i data-lucide="flame" class="w-5 h-5 fill-current"></i></div>
+                            <span class="text-sm font-extrabold text-gray-500 uppercase" id="labelKcal">Kcal</span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-[#4b4b4b]" id="activeKcal">0</p>
+                    </div>
+                    <div class="absolute -right-4 -bottom-4 w-16 h-16 bg-red-50 rounded-full z-0 group-hover:bg-red-100 transition-colors"></div>
+                </div>
+            </div>
+
+            <!-- Chart -->
+            <section class="app-card p-6 fade-in delay-200">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <div class="bg-pink-100 p-2 rounded-xl text-pink-500">
+                            <i data-lucide="activity" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-[#4b4b4b]" id="labelHeartRate">Heart Rate</h3>
+                    </div>
+                    <div class="flex gap-2">
+                         <span class="px-3 py-1 bg-gray-100 text-gray-500 rounded-xl text-xs font-bold border border-gray-200 shadow-sm">Avg <span id="avgHRDisplay">--</span></span>
+                        <span class="px-3 py-1 bg-red-50 text-[#ff4b4b] rounded-xl text-xs font-bold border border-red-100 shadow-sm">Max <span id="maxHRDisplay">--</span></span>
+                    </div>
+                </div>
+                <div id="mainChart" class="w-full" style="height: 320px; min-height: 320px;"></div>
+                <div class="mt-6 space-y-4" id="zonesList"></div>
+            </section>
+
+             <!-- Details -->
+             <section class="app-card divide-y divide-gray-100 fade-in delay-200">
+                <div class="p-5 flex justify-between items-center hover:bg-yellow-50 transition-colors">
+                    <span class="text-sm font-bold text-gray-500 flex items-center gap-3"><i data-lucide="dumbbell" class="w-4 h-4 text-purple-500"></i> <span id="labelType">Type</span></span>
+                    <span class="text-sm font-extrabold text-[#4b4b4b]" id="workoutType">--</span>
+                </div>
+                <div class="p-5 flex justify-between items-center hover:bg-yellow-50 transition-colors">
+                    <span class="text-sm font-bold text-gray-500 flex items-center gap-3"><i data-lucide="heart" class="w-4 h-4 text-green-500"></i> <span id="labelRecovery">Recovery (2m)</span></span>
+                    <span class="text-sm font-extrabold text-[#4b4b4b]"><span id="recoveryHR">--</span> bpm</span>
+                </div>
+                <div class="p-5 flex justify-between items-center hover:bg-yellow-50 transition-colors">
+                    <span class="text-sm font-bold text-gray-500 flex items-center gap-3"><i data-lucide="zap" class="w-4 h-4 text-yellow-500"></i> <span id="labelTotalBurn">Total Burn</span></span>
+                    <span class="text-sm font-extrabold text-[#4b4b4b]"><span id="totalKcal">--</span> kcal</span>
+                </div>
+            </section>
+
+            <!-- Mood -->
+            <section class="app-card p-6 fade-in delay-200 accent-yellow">
+                <h4 class="text-sm font-extrabold text-[#4b4b4b] mb-3 flex items-center gap-2">
+                    <i data-lucide="smile" class="w-4 h-4 text-[#ffc800]"></i> <span id="moodTitle">Today's Mood</span>
+                </h4>
+                <div class="flex flex-col gap-3">
+                    <div class="flex justify-between gap-2">
+                        <button onclick="setMood('😊')" class="flex-1 bg-yellow-50 hover:bg-yellow-100 py-3 rounded-xl text-2xl transition-transform hover:scale-110 active:scale-95 border-2 border-transparent hover:border-yellow-300">😊</button>
+                        <button onclick="setMood('😭')" class="flex-1 bg-blue-50 hover:bg-blue-100 py-3 rounded-xl text-2xl transition-transform hover:scale-110 active:scale-95 border-2 border-transparent hover:border-blue-300">😭</button>
+                        <button onclick="setMood('😢')" class="flex-1 bg-gray-50 hover:bg-gray-100 py-3 rounded-xl text-2xl transition-transform hover:scale-110 active:scale-95 border-2 border-transparent hover:border-gray-300">😢</button>
+                        <button onclick="setMood('😠')" class="flex-1 bg-red-50 hover:bg-red-100 py-3 rounded-xl text-2xl transition-transform hover:scale-110 active:scale-95 border-2 border-transparent hover:border-red-300">😠</button>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="customMoodInput" placeholder="Emoji..." class="flex-grow border-2 border-gray-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#ffc800] transition-colors bg-gray-50 rounded-font" maxlength="5">
+                        <button onclick="setCustomMood()" class="bg-[#ffc800] text-white px-4 py-2 rounded-xl text-sm font-extrabold hover:bg-[#d97706] transition-colors" id="btnSaveMood">Save</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-center fade-in">
+            <div class="w-32 h-32 mb-4 opacity-100" id="sadMascotContainer"></div>
+            <h3 class="text-xl font-extrabold text-[#4b4b4b] mb-2 rounded-font" id="emptyTitle">No records found</h3>
+            <p class="text-gray-400 font-bold mb-8 max-w-xs mx-auto" id="emptyDesc">Brooke is waiting for you. Don't make it wait too long!</p>
+            <button onclick="document.getElementById('datePicker').showPicker()" class="bg-[#ffc800] text-white px-8 py-3 rounded-xl font-extrabold hover:bg-[#d97706] transition-colors shadow-[0_4px_0_#d97706] active:translate-y-1 active:shadow-none animate-bounce" id="btnPickDate">
+                Pick a date to save Brooke!
+            </button>
+        </div>
+
+        <!-- NEW Compact Upload Section (At the bottom) -->
+        <section class="app-card p-4 fade-in delay-200 mt-4 border-dashed border-2 border-gray-200 hover:border-yellow-400 transition-colors relative">
+             <div class="flex items-center justify-between cursor-pointer" onclick="document.getElementById('fileInput').click()">
+                <div class="flex items-center gap-3">
+                    <div class="bg-yellow-100 p-2.5 rounded-xl text-yellow-600">
+                        <i data-lucide="scan-face" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-extrabold text-[#4b4b4b]" id="uploadTitle">AI Analysis</h4>
+                        <p class="text-xs text-gray-400" id="uploadTextSub">Upload Apple Watch Screenshot</p>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-2 rounded-lg text-gray-400 hover:bg-yellow-50 hover:text-yellow-600">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                </div>
+             </div>
+             
+             <input type="file" id="fileInput" class="file-input-hidden" accept="image/*">
+
+             <!-- Image Preview -->
+             <div id="imagePreviewContainer" class="hidden mt-3 relative w-full h-32 bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
+                 <img id="imagePreview" src="" class="w-full h-full object-contain" alt="Preview">
+                 <div class="absolute inset-0 bg-black/10 flex items-center justify-center">
+                     <div class="bg-white/90 px-3 py-1 rounded-full text-xs font-bold text-yellow-600 shadow-sm animate-pulse">Analyzing...</div>
+                 </div>
+                 <button onclick="clearImage(event)" class="absolute top-2 right-2 bg-white/80 hover:bg-white text-gray-600 p-1 rounded-full shadow-sm">
+                     <i data-lucide="x" class="w-3 h-3"></i>
+                 </button>
+             </div>
+
+             <!-- Processing Overlay -->
+             <div id="processingOverlay" class="hidden processing-overlay">
+                 <div class="w-16 h-16 mb-2 animate-spin text-[#ffc800]">
+                    <i data-lucide="loader-2" class="w-full h-full"></i>
+                 </div>
+                 <p class="text-[#4b4b4b] font-extrabold text-sm" id="processingText">Reading data...</p>
+             </div>
+        </section>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+        let myChart = null;
+        let currentLang = 'en';
+        let currentView = 'month'; 
+        let selectedDate = new Date("2025-05-20"); 
+        let isBrookeSad = false; 
+
+        // Sound Manager (Web Audio API)
+        const audioManager = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            play(type) {
+                if (!this.ctx) this.init();
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                const t = this.ctx.currentTime;
+                const playTone = (freq, type, duration, vol = 0.1) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, t);
+                    gain.gain.setValueAtTime(vol, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+                    osc.start(t);
+                    osc.stop(t + duration);
+                };
+
+                switch (type) {
+                    case 'click': playTone(1200, 'sine', 0.1, 0.05); break;
+                    case 'happy': 
+                        playTone(400, 'sine', 0.1, 0.1); 
+                        setTimeout(() => playTone(800, 'sine', 0.1, 0.1), 100);
+                        break;
+                    case 'sad': 
+                        playTone(300, 'triangle', 0.4, 0.1);
+                        break;
+                    case 'success': 
+                        playTone(523, 'sine', 0.1, 0.1);
+                        setTimeout(() => playTone(659, 'sine', 0.1, 0.1), 100);
+                        setTimeout(() => playTone(783, 'sine', 0.3, 0.1), 200);
+                        break;
+                    case 'swoosh': 
+                        playTone(200, 'square', 0.1, 0.02);
+                        break;
+                }
+            }
+        };
+
+        // Splash Screen
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splashScreen');
+                if(splash) {
+                    splash.style.opacity = '0';
+                    setTimeout(() => splash.remove(), 500);
+                }
+            }, 2500);
+            document.addEventListener('click', () => audioManager.init(), { once: true });
+        });
+
+        // Quotes & i18n
+        const sadQuotes = {
+            en: ["My Santa hat fell off...", "Brooke is a sad nugget...", "I miss the gym...", "Just a round egg today.", "Don't leave me hanging!", "I'm melting..."],
+            zh: ["我的圣诞帽掉了...", "Brooke 是块伤心炸鸡...", "想念健身房...", "今天只是个圆蛋。", "别丢下我！", "我要融化了..."]
+        };
+
+        const happyQuotes = {
+            en: ["Ho Ho Ho! Merry Fitness!", "Look at those gains!", "Sweat looks good!", "Happy feet dance!", "Beast mode!", "You're my hero!", "Nice hat!"],
+            zh: ["嚯嚯嚯！健身快乐！", "看看这肌肉！", "流汗真好看！", "开心跳舞！", "怪兽模式！", "你是我的英雄！", "帽子真帅！"]
+        };
+
+        const i18n = {
+            en: {
+                selectDate: "Date", streak: "3 Day Streak", consistency: "Consistency", goalMet: "Goal Met", goalMissed: "No Data",
+                time: "Time", kcal: "Kcal", heartRate: "Heart Rate", type: "Type", recovery: "Recovery (2m)", totalBurn: "Total Burn",
+                emptyTitle: "No records found", emptyDesc: "Brooke is waiting for you!", btnPickDate: "Pick a date!", streakBroken: "Streak Broken",
+                uploadTitle: "AI Analysis", uploadTextSub: "Upload Apple Watch Screenshot", processing: "Reading data...",
+                weekView: "Week", monthView: "Month", yearView: "Year", moodTitle: "Today's Mood", btnSaveMood: "Save",
+                mascotCheer: "Let's go!", mascotBasket: "Kobe Brooke!", mascotFootball: "Goal!", mascotMusic: "Jamming!", mascotCool: "Cool!", mascotWater: "Hydrate!", mascotZen: "Zen...",
+                zones: { "Warm Up": "Warm Up", "Fat Burn": "Fat Burn", "Aerobic": "Aerobic", "Anaerobic": "Anaerobic", "Extreme": "Extreme" },
+                types: { "Traditional Strength Training": "Strength Training", "Basketball": "Basketball", "Table Tennis": "Table Tennis", "Outdoor Cycle": "Cycling", "Outdoor Run": "Running" },
+                weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+                months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+            },
+            zh: {
+                selectDate: "选日期", streak: "3 天连胜", consistency: "运动一致性", goalMet: "目标达成", goalMissed: "无数据",
+                time: "时长", kcal: "千卡", heartRate: "心率曲线", type: "训练类型", recovery: "恢复心率", totalBurn: "总消耗",
+                emptyTitle: "没有记录", emptyDesc: "Brooke 在等你！", btnPickDate: "选个日期！", streakBroken: "连胜中断",
+                uploadTitle: "智能分析", uploadTextSub: "上传 Apple Watch 截图", processing: "读取数据...",
+                weekView: "周", monthView: "月", yearView: "年", moodTitle: "今日心情", btnSaveMood: "保存",
+                mascotCheer: "冲鸭！", mascotBasket: "科比鸡！", mascotFootball: "球进啦！", mascotMusic: "动次打次！", mascotCool: "酷毙了！", mascotWater: "喝水！", mascotZen: "悟了...",
+                zones: { "Warm Up": "热身", "Fat Burn": "燃脂", "Aerobic": "有氧", "Anaerobic": "无氧", "Extreme": "极限" },
+                types: { "Traditional Strength Training": "力量训练", "Basketball": "篮球", "Table Tennis": "乒乓球", "Outdoor Cycle": "骑行", "Outdoor Run": "跑步" },
+                weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
+                months: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
+            }
+        };
+
+        const mascots = {
+            workout: `<svg viewBox="0 0 200 200" class="w-full h-full mascot-float"><circle cx="100" cy="110" r="65" fill="#ffc800"/><path d="M45 70 Q 100 85 155 70" stroke="#ffffff" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M50 70 Q 90 20 110 10 Q 130 20 150 70 Z" fill="#ef4444"/><circle cx="110" cy="10" r="10" fill="#ffffff"/><circle cx="75" cy="95" r="12" fill="#4b4b4b"/><circle cx="125" cy="95" r="12" fill="#4b4b4b"/><circle cx="79" cy="91" r="4" fill="white"/><circle cx="129" cy="91" r="4" fill="white"/><circle cx="60" cy="115" r="8" fill="#ff9600" opacity="0.4"/><circle cx="140" cy="115" r="8" fill="#ff9600" opacity="0.4"/><path d="M92 110 L 108 110 L 100 122 Z" fill="#e58e00" stroke="#e58e00" stroke-width="2" stroke-linejoin="round"/><ellipse cx="40" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(-30 40 115)"/><ellipse cx="160" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(30 160 115)"/><rect x="165" y="80" width="10" height="40" fill="#4b4b4b" rx="2" transform="rotate(20 170 100)"/><rect x="158" y="70" width="24" height="14" fill="#9ca3af" rx="3" transform="rotate(20 170 100)"/><rect x="158" y="116" width="24" height="14" fill="#9ca3af" rx="3" transform="rotate(20 170 100)"/></svg>`,
+            basketball: `<svg viewBox="0 0 200 200" class="w-full h-full mascot-float"><circle cx="100" cy="110" r="65" fill="#ffc800"/><path d="M45 70 Q 100 85 155 70" stroke="#ffffff" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M50 70 Q 90 20 110 10 Q 130 20 150 70 Z" fill="#ef4444"/><circle cx="110" cy="10" r="10" fill="#ffffff"/><circle cx="75" cy="95" r="12" fill="#4b4b4b"/><circle cx="125" cy="95" r="12" fill="#4b4b4b"/><circle cx="79" cy="91" r="4" fill="white"/><circle cx="129" cy="91" r="4" fill="white"/><path d="M92 110 L 108 110 L 100 122 Z" fill="#e58e00" stroke="#e58e00" stroke-width="2" stroke-linejoin="round"/><ellipse cx="40" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(-30 40 115)"/><ellipse cx="160" cy="125" rx="15" ry="10" fill="#ffc800" transform="rotate(10 160 115)"/><circle cx="160" cy="155" r="20" fill="#f97316" class="bounce-ball"/><path d="M145 155 Q 160 165 175 155" stroke="#7c2d12" stroke-width="2" fill="none" class="bounce-ball"/><path d="M160 135 L 160 175" stroke="#7c2d12" stroke-width="2" fill="none" class="bounce-ball"/></svg>`,
+            football: `<svg viewBox="0 0 200 200" class="w-full h-full mascot-float"><circle cx="100" cy="110" r="65" fill="#ffc800"/><path d="M45 70 Q 100 85 155 70" stroke="#ffffff" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M50 70 Q 90 20 110 10 Q 130 20 150 70 Z" fill="#ef4444"/><circle cx="110" cy="10" r="10" fill="#ffffff"/><circle cx="75" cy="95" r="12" fill="#4b4b4b"/><circle cx="125" cy="95" r="12" fill="#4b4b4b"/><circle cx="79" cy="91" r="4" fill="white"/><circle cx="129" cy="91" r="4" fill="white"/><path d="M92 110 L 108 110 L 100 122 Z" fill="#e58e00" stroke="#e58e00" stroke-width="2" stroke-linejoin="round"/><ellipse cx="40" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(-30 40 115)"/><ellipse cx="160" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(30 160 115)"/><defs><clipPath id="soccerClip"><circle cx="140" cy="160" r="20" /></clipPath></defs><g clip-path="url(#soccerClip)"><circle cx="140" cy="160" r="20" fill="white"/><path d="M140 160 L 133 152 L 147 152 L 152 163 L 128 163 Z" fill="#1d1d1f"/><path d="M133 152 L 125 145" stroke="#1d1d1f" stroke-width="2"/><path d="M147 152 L 155 145" stroke="#1d1d1f" stroke-width="2"/><path d="M152 163 L 162 168" stroke="#1d1d1f" stroke-width="2"/><path d="M140 160 L 140 185" stroke="#1d1d1f" stroke-width="2"/><path d="M128 163 L 118 168" stroke="#1d1d1f" stroke-width="2"/></g><circle cx="140" cy="160" r="20" fill="none" stroke="#1d1d1f" stroke-width="2"/></svg>`,
+            music: `<svg viewBox="0 0 200 200" class="w-full h-full mascot-float"><circle cx="100" cy="110" r="65" fill="#ffc800"/><path d="M50 110 Q 50 40 150 110" fill="none" stroke="#374151" stroke-width="8" stroke-linecap="round"/><path d="M45 70 Q 100 85 155 70" stroke="#ffffff" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M50 70 Q 90 20 110 10 Q 130 20 150 70 Z" fill="#ef4444"/><circle cx="110" cy="10" r="10" fill="#ffffff"/><rect x="35" y="95" width="20" height="35" rx="5" fill="#374151"/><rect x="145" y="95" width="20" height="35" rx="5" fill="#374151"/><circle cx="75" cy="95" r="12" fill="#4b4b4b"/><circle cx="125" cy="95" r="12" fill="#4b4b4b"/><circle cx="79" cy="91" r="4" fill="white"/><circle cx="129" cy="91" r="4" fill="white"/><path d="M92 110 L 108 110 L 100 122 Z" fill="#e58e00" stroke="#e58e00" stroke-width="2" stroke-linejoin="round"/><ellipse cx="40" cy="125" rx="15" ry="10" fill="#ffc800" transform="rotate(-30 40 125)"/><ellipse cx="160" cy="125" rx="15" ry="10" fill="#ffc800" transform="rotate(30 160 125)"/><path d="M160 60 L 160 40 L 180 30 L 180 50" fill="none" stroke="#1cb0f6" stroke-width="3" class="bounce-ball"/><circle cx="155" cy="60" r="5" fill="#1cb0f6" class="bounce-ball"/><circle cx="175" cy="50" r="5" fill="#1cb0f6" class="bounce-ball"/></svg>`,
+            cool: `<svg viewBox="0 0 200 200" class="w-full h-full mascot-float"><circle cx="100" cy="110" r="65" fill="#ffc800"/><path d="M45 70 Q 100 85 155 70" stroke="#ffffff" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M50 70 Q 90 20 110 10 Q 130 20 150 70 Z" fill="#ef4444"/><circle cx="110" cy="10" r="10" fill="#ffffff"/><path d="M60 90 L 95 90 L 95 105 Q 80 115 60 105 Z" fill="#1d1d1f"/><path d="M105 90 L 140 90 L 140 105 Q 120 115 105 105 Z" fill="#1d1d1f"/><line x1="95" y1="95" x2="105" y2="95" stroke="#1d1d1f" stroke-width="3"/><path d="M92 115 L 108 115 L 100 127 Z" fill="#e58e00" stroke="#e58e00" stroke-width="2" stroke-linejoin="round"/><ellipse cx="35" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(-60 35 115)"/><ellipse cx="165" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(60 165 115)"/></svg>`,
+            water: `<svg viewBox="0 0 200 200" class="w-full h-full mascot-float"><circle cx="100" cy="110" r="65" fill="#ffc800"/><path d="M45 70 Q 100 85 155 70" stroke="#ffffff" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M50 70 Q 90 20 110 10 Q 130 20 150 70 Z" fill="#ef4444"/><circle cx="110" cy="10" r="10" fill="#ffffff"/><circle cx="75" cy="95" r="12" fill="#4b4b4b"/><circle cx="125" cy="95" r="12" fill="#4b4b4b"/><circle cx="79" cy="91" r="4" fill="white"/><circle cx="129" cy="91" r="4" fill="white"/><path d="M92 110 L 108 110 L 100 122 Z" fill="#e58e00" stroke="#e58e00" stroke-width="2" stroke-linejoin="round"/><ellipse cx="40" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(-30 40 115)"/><ellipse cx="160" cy="115" rx="15" ry="10" fill="#ffc800" transform="rotate(30 160 115)"/><rect x="155" y="90" width="15" height="30" rx="3" fill="#3b82f6" transform="rotate(20 162 105)"/><rect x="157" y="87" width="11" height="5" fill="#1d4ed8" transform="rotate(20 162 105)"/></svg>`,
+            zen: `<svg viewBox="0 0 200 200" class="w-full h-full mascot-float"><circle cx="100" cy="110" r="65" fill="#ffc800"/><path d="M45 75 Q 100 90 155 75" stroke="#ffffff" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M50 75 Q 90 25 110 15 Q 130 25 150 75 Z" fill="#ef4444"/><circle cx="110" cy="15" r="10" fill="#ffffff"/><path d="M65 95 Q 75 100 85 95" stroke="#4b4b4b" stroke-width="3" fill="none"/><path d="M115 95 Q 125 100 135 95" stroke="#4b4b4b" stroke-width="3" fill="none"/><path d="M92 110 L 108 110 L 100 122 Z" fill="#e58e00" stroke="#e58e00" stroke-width="2" stroke-linejoin="round"/><ellipse cx="85" cy="130" rx="15" ry="10" fill="#ffc800" transform="rotate(45 85 130)"/><ellipse cx="115" cy="130" rx="15" ry="10" fill="#ffc800" transform="rotate(-45 115 130)"/></svg>`,
+            sad: `<svg viewBox="0 0 200 200" class="w-full h-full" id="sadSvg"><ellipse cx="100" cy="185" rx="70" ry="12" fill="#bfdbfe" opacity="0.8"/><path d="M140 140 Q 170 120 190 150" fill="#ef4444" transform="rotate(90 160 140)"/><circle cx="200" cy="140" r="8" fill="#ffffff" transform="rotate(90 160 140)"/><path d="M135 140 Q 155 150 175 145" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round" transform="rotate(90 160 140)"/><path d="M40 140 Q 100 200 160 140 L 150 120 L 130 140 L 110 120 L 90 140 L 70 120 L 50 140 Z" fill="#fff" stroke="#e5e5e5" stroke-width="4"/><circle cx="100" cy="110" r="50" fill="#ffc800" opacity="0.8"/><circle cx="80" cy="100" r="8" fill="#4b4b4b"/><circle cx="120" cy="100" r="8" fill="#4b4b4b"/><path d="M75 110 Q 70 125 75 130" stroke="#93c5fd" stroke-width="3" fill="none" class="tear-stream"/><path d="M125 110 Q 130 125 125 130" stroke="#93c5fd" stroke-width="3" fill="none" class="tear-stream" style="animation-delay: 0.5s"/><circle cx="100" cy="115" r="4" fill="#e58e00"/></svg>`
+        };
+
+        // Data Generation
+        let workoutData = {};
+        function generateMockData() {
+            const types = ["Basketball", "Table Tennis", "Outdoor Cycle", "Outdoor Run", "Traditional Strength Training"];
+            let currentDate = new Date("2025-01-01");
+            const endDate = new Date("2025-12-31");
+            
+            while (currentDate <= endDate) {
+                if (Math.random() < 0.35) { 
+                    const dateStr = currentDate.toISOString().split('T')[0];
+                    const type = types[Math.floor(Math.random() * types.length)];
+                    const durationMin = 30 + Math.floor(Math.random() * 60);
+                    const activeKcal = durationMin * (5 + Math.floor(Math.random() * 8));
+                    const totalKcal = Math.floor(activeKcal * 1.2);
+                    const avgHR = 110 + Math.floor(Math.random() * 40);
+                    const maxHR = avgHR + 15 + Math.floor(Math.random() * 20);
+                    const recoveryHR = avgHR - 20 - Math.floor(Math.random() * 10);
+                    const startHour = 6 + Math.floor(Math.random() * 14);
+                    const startMin = Math.floor(Math.random() * 60);
+                    const startTime = `${String(startHour).padStart(2,'0')}:${String(startMin).padStart(2,'0')}`;
+                    const zones = [
+                        { name: "Warm Up", time: Math.floor(durationMin * 0.1), color: "#60a5fa" },
+                        { name: "Fat Burn", time: Math.floor(durationMin * 0.3), color: "#34d399" },
+                        { name: "Aerobic", time: Math.floor(durationMin * 0.4), color: "#fbbf24" },
+                        { name: "Anaerobic", time: Math.floor(durationMin * 0.15), color: "#f87171" },
+                        { name: "Extreme", time: Math.floor(durationMin * 0.05), color: "#ef4444" }
+                    ];
+
+                    // Random mood chance
+                    let mood = null;
+                    if (Math.random() > 0.7) {
+                        const moods = ['😊', '😭', '😢', '😠', '🔥', '🎉'];
+                        mood = moods[Math.floor(Math.random() * moods.length)];
+                    }
+
+                    workoutData[dateStr] = {
+                        type: type, duration: `0${Math.floor(durationMin/60)}:${String(durationMin%60).padStart(2,'0')}:00`, startTime: startTime,
+                        activeKcal: activeKcal, totalKcal: totalKcal, avgHR: avgHR, maxHR: maxHR, recoveryHR: recoveryHR, zones: zones,
+                        mood: mood
+                    };
+                }
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+        }
+        
+        generateMockData();
+
+        // Mapping for Workout Type Emojis
+        const workoutEmojis = {
+            "Traditional Strength Training": "🏋️",
+            "Basketball": "🏀",
+            "Table Tennis": "🏓",
+            "Outdoor Cycle": "🚴",
+            "Indoor Cycle": "🚴",
+            "Outdoor Run": "🏃",
+            "Walking": "🚶",
+            "Functional Strength Training": "🔥",
+            "Functional Training": "🤸",
+            "HIIT": "⚡"
+        };
+
+        function safeSetText(id, text) { const el = document.getElementById(id); if (el) el.innerText = text; }
+        function safeSetHTML(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
+        function safeSetDisplay(id, display) { const el = document.getElementById(id); if (el) el.style.display = display; }
+        function safeAddClass(id, className) { const el = document.getElementById(id); if (el) el.classList.add(className); }
+        function safeRemoveClass(id, className) { const el = document.getElementById(id); if (el) el.classList.remove(className); }
+        function safeReplaceClass(id, oldClass, newClass) { const el = document.getElementById(id); if (el && el.classList.contains(oldClass)) el.classList.replace(oldClass, newClass); else if (el) el.classList.add(newClass); }
+
+        function addMinutes(startTime, minutesToAdd) {
+            const [hours, minutes] = startTime.split(':').map(Number);
+            const date = new Date();
+            date.setHours(hours);
+            date.setMinutes(minutes + minutesToAdd);
+            const h = date.getHours().toString().padStart(2, '0');
+            const m = date.getMinutes().toString().padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        function getFormattedDate(dateStr, lang) {
+            const dateObj = new Date(dateStr);
+            if (lang === 'zh') { return `${dateObj.getFullYear()}年${dateObj.getMonth()+1}月${dateObj.getDate()}日`; } 
+            else { return dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); }
+        }
+        
+        function getDisplayDateRange(dateObj, view, lang) {
+            const t = i18n[lang];
+            const year = dateObj.getFullYear();
+            const month = dateObj.getMonth();
+            if (view === 'week') {
+                const firstDayOfWeek = new Date(dateObj);
+                firstDayOfWeek.setDate(dateObj.getDate() - dateObj.getDay());
+                const lastDayOfWeek = new Date(firstDayOfWeek);
+                lastDayOfWeek.setDate(firstDayOfWeek.getDate() + 6);
+                if (lang === 'zh') { return `${firstDayOfWeek.getMonth() + 1}月${firstDayOfWeek.getDate()}日 - ${lastDayOfWeek.getMonth() + 1}月${lastDayOfWeek.getDate()}日, ${year}`; } 
+                else { const options = { month: 'short', day: 'numeric' }; return `${firstDayOfWeek.toLocaleDateString('en-US', options)} - ${lastDayOfWeek.toLocaleDateString('en-US', options)}, ${year}`; }
+            } else if (view === 'month') { return lang === 'zh' ? `${year}年${t.months[month]}` : `${t.months[month]} ${year}`; } 
+            else if (view === 'year') { return `${year}`; }
+        }
+
+        function toggleLanguage() {
+            audioManager.play('click');
+            currentLang = currentLang === 'en' ? 'zh' : 'en'; 
+            updateUITexts(); 
+            renderPage(); 
+        }
+
+        function updateUITexts() {
+            const t = i18n[currentLang];
+            document.title = currentLang === 'en' ? "Brooke - Your Workout Buddy" : "Brooke - 你的运动伙伴";
+            
+            safeSetText('uploadTitle', t.uploadTitle);
+            safeSetText('uploadTextSub', t.uploadTextSub);
+            safeSetText('processingText', t.processing);
+            safeSetText('streakBadge', t.streak);
+            safeSetText('consistencyLabel', t.consistency);
+            safeSetText('labelTime', t.time);
+            safeSetText('labelKcal', t.kcal);
+            safeSetText('labelHeartRate', t.heartRate);
+            safeSetText('labelType', t.type);
+            safeSetText('labelRecovery', t.recovery);
+            safeSetText('labelTotalBurn', t.totalBurn);
+            safeSetText('emptyTitle', t.emptyTitle);
+            safeSetText('emptyDesc', t.emptyDesc);
+            safeSetText('btnPickDate', t.btnPickDate);
+            safeSetText('viewBtnWeek', t.weekView);
+            safeSetText('viewBtnMonth', t.monthView);
+            safeSetText('viewBtnYear', t.yearView);
+            safeSetText('moodTitle', t.moodTitle);
+            safeSetText('btnSaveMood', t.btnSaveMood);
+            safeSetText('langBtnText', "EN/中");
+            const weekHeaders = document.querySelectorAll('.week-day');
+            weekHeaders.forEach((el, index) => { el.innerText = t.weekdays[index]; });
+        }
+
+        // New Mood Functions
+        function setMood(emoji) {
+            audioManager.play('click');
+            const dateStr = selectedDate.toISOString().split('T')[0];
+            if (workoutData[dateStr]) {
+                workoutData[dateStr].mood = emoji;
+                renderPage(); // Refresh to update calendar
+            } else {
+                alert(currentLang === 'en' ? "You need to log a workout first!" : "请先记录运动！");
+            }
+        }
+
+        function setCustomMood() {
+            audioManager.play('click');
+            const input = document.getElementById('customMoodInput');
+            const emoji = input.value.trim();
+            if (emoji) {
+                setMood(emoji);
+                input.value = "";
+            }
+        }
+
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput) {
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const imgPreview = document.getElementById('imagePreview');
+                        if(imgPreview) imgPreview.src = e.target.result;
+                        safeRemoveClass('imagePreviewContainer', 'hidden');
+                        simulateAnalysis();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function clearImage(e) {
+            if(e) e.stopPropagation();
+            const fileInput = document.getElementById('fileInput');
+            if(fileInput) fileInput.value = "";
+            safeAddClass('imagePreviewContainer', 'hidden');
+        }
+
+        function simulateAnalysis() {
+            safeRemoveClass('processingOverlay', 'hidden');
+            setTimeout(() => {
+                audioManager.play('success');
+                safeAddClass('processingOverlay', 'hidden');
+                const today = new Date();
+                const todayStr = today.toISOString().split('T')[0];
+                workoutData[todayStr] = {
+                    type: "Traditional Strength Training", duration: "01:12:30", startTime: "18:45",
+                    activeKcal: 520, totalKcal: 610, avgHR: 142, maxHR: 170, recoveryHR: 115,
+                    zones: [{ name: "Warm Up", time: 8, color: "#60a5fa" }, { name: "Fat Burn", time: 20, color: "#34d399" }, { name: "Aerobic", time: 30, color: "#fbbf24" }, { name: "Anaerobic", time: 10, color: "#f87171" }, { name: "Extreme", time: 4, color: "#ef4444" }]
+                };
+                clearImage();
+                alert(currentLang === 'en' ? "Analysis Complete! Data added for today." : "分析完成！已生成今日运动报告。");
+                selectedDate = new Date(todayStr);
+                currentView = 'month';
+                updateViewButtons();
+                renderPage(); 
+            }, 2000);
+        }
+
+        function changeDate(offset) {
+            audioManager.play('swoosh');
+            if (currentView === 'week') selectedDate.setDate(selectedDate.getDate() + offset * 7);
+            else if (currentView === 'month') selectedDate.setMonth(selectedDate.getMonth() + offset);
+            else if (currentView === 'year') selectedDate.setFullYear(selectedDate.getFullYear() + offset);
+            renderPage();
+        }
+
+        function switchView(view) {
+            audioManager.play('click');
+            currentView = view;
+            updateViewButtons();
+            renderPage();
+        }
+
+        function updateViewButtons() {
+            const views = ['week', 'month', 'year'];
+            views.forEach(v => {
+                const btn = document.getElementById(`viewBtn${v.charAt(0).toUpperCase() + v.slice(1)}`);
+                if (btn) {
+                    if (v === currentView) btn.classList.add('bg-white', 'shadow-sm', 'text-[#ffc800]');
+                    else btn.classList.remove('bg-white', 'shadow-sm', 'text-[#ffc800]');
+                }
+            });
+            const weekGridHeader = document.getElementById('weekGridHeader');
+            if(weekGridHeader) weekGridHeader.style.display = (currentView === 'week' || currentView === 'month') ? 'grid' : 'none';
+        }
+
+        function generateWeekCalendar(dateObj) {
+            const grid = document.getElementById('calendarGrid');
+            if(!grid) return;
+            grid.innerHTML = '';
+            grid.className = 'grid grid-cols-7 gap-2';
+            const firstDayOfWeek = new Date(dateObj);
+            firstDayOfWeek.setDate(dateObj.getDate() - dateObj.getDay());
+            for (let i = 0; i < 7; i++) {
+                const currentDate = new Date(firstDayOfWeek);
+                currentDate.setDate(firstDayOfWeek.getDate() + i);
+                const dateStr = currentDate.toISOString().split('T')[0];
+                const day = currentDate.getDate();
+                renderCalendarCell(grid, dateStr, day, dateStr === dateObj.toISOString().split('T')[0]);
+            }
+        }
+
+        function generateMonthCalendar(dateObj) {
+            const grid = document.getElementById('calendarGrid');
+            if(!grid) return;
+            grid.innerHTML = '';
+            grid.className = 'grid grid-cols-7 gap-2';
+            const year = dateObj.getFullYear();
+            const month = dateObj.getMonth();
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            for (let i = 0; i < firstDay; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'heat-cell empty';
+                grid.appendChild(emptyCell);
+            }
+            for (let day = 1; day <= daysInMonth; day++) {
+                const currentDate = new Date(year, month, day);
+                const dateStr = new Date(currentDate.getTime() - (currentDate.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+                renderCalendarCell(grid, dateStr, day, dateStr === dateObj.toISOString().split('T')[0]);
+            }
+        }
+
+        function generateYearCalendar(dateObj) {
+            const grid = document.getElementById('calendarGrid');
+            if(!grid) return;
+            grid.innerHTML = '';
+            grid.className = 'grid grid-cols-4 gap-2';
+            const year = dateObj.getFullYear();
+            const t = i18n[currentLang];
+            for (let i = 0; i < 12; i++) {
+                let totalKcalForMonth = 0;
+                let daysWithWorkout = 0;
+                for (const dateStr in workoutData) {
+                    const dataDate = new Date(dateStr);
+                    if (dataDate.getFullYear() === year && dataDate.getMonth() === i) {
+                        totalKcalForMonth += workoutData[dateStr].activeKcal;
+                        daysWithWorkout++;
+                    }
+                }
+                let bgClass = "bg-gray-100";
+                if (daysWithWorkout > 0) {
+                    const avgKcal = totalKcalForMonth / daysWithWorkout;
+                    if (avgKcal > 450) bgClass = "active-high";
+                    else if (avgKcal > 350) bgClass = "active-med";
+                    else bgClass = "active-low";
+                }
+                const cell = document.createElement('div');
+                cell.className = `year-cell ${daysWithWorkout > 0 ? bgClass : ''}`;
+                cell.innerHTML = `<span class="year-cell-month">${t.months[i].substring(0, 3)}</span><span class="year-cell-kcal">${totalKcalForMonth > 0 ? totalKcalForMonth + ' kcal' : '-'}</span>`;
+                cell.onclick = () => { 
+                    audioManager.play('click');
+                    selectedDate = new Date(year, i, 1); 
+                    currentView = 'month'; 
+                    updateViewButtons(); 
+                    renderPage(); 
+                };
+                grid.appendChild(cell);
+            }
+        }
+
+        function renderCalendarCell(grid, dateStr, dayText, isSelected) {
+            const hasData = workoutData[dateStr];
+            let bgClass = "bg-gray-100";
+            if (hasData) {
+                if (hasData.activeKcal > 450) bgClass = "active-high";
+                else if (hasData.activeKcal > 350) bgClass = "active-med";
+                else bgClass = "active-low";
+            }
+            const cell = document.createElement('div');
+            cell.className = `heat-cell ${hasData ? bgClass : ''} ${isSelected ? 'selected' : ''} ${!hasData ? 'text-gray-300' : ''}`;
+            
+            // Build inner HTML with day, workout emoji, and mood
+            let innerContent = `<div class="heat-cell-content">`;
+            
+            // Show workout emoji if data exists
+            if (hasData && workoutData[dateStr].type) {
+                const typeEmoji = workoutEmojis[workoutData[dateStr].type] || "💪";
+                innerContent += `<span class="text-lg">${typeEmoji}</span>`;
+            }
+            
+            innerContent += `</div>`;
+            
+            // Add Day Number Top Left
+            innerContent += `<span class="cell-day">${dayText}</span>`;
+            
+            // Add Mood Bottom Right
+            if (hasData && workoutData[dateStr].mood) {
+                innerContent += `<span class="cell-mood">${workoutData[dateStr].mood}</span>`;
+            }
+            
+            cell.innerHTML = innerContent;
+
+            cell.onclick = () => {
+                audioManager.play('click');
+                selectedDate = new Date(dateStr);
+                if (currentView === 'year') { currentView = 'month'; updateViewButtons(); }
+                renderPage();
+            };
+            grid.appendChild(cell);
+        }
+
+        function getRandomMascot(t, isSad = false) {
+            if (isSad) {
+                const sadText = sadQuotes[currentLang][Math.floor(Math.random() * sadQuotes[currentLang].length)];
+                return { svg: mascots.sad, text: sadText };
+            }
+            const keys = ['workout', 'basketball', 'football', 'music', 'cool', 'water', 'zen'];
+            const randomKey = keys[Math.floor(Math.random() * keys.length)];
+            const textMap = {
+                workout: t.mascotCheer,
+                basketball: t.mascotBasket,
+                football: t.mascotFootball,
+                music: t.mascotMusic,
+                cool: t.mascotCool,
+                water: t.mascotWater,
+                zen: t.mascotZen
+            };
+
+            return { svg: mascots[randomKey], text: textMap[randomKey] };
+        }
+
+        function handleMascotClick() {
+            if (isBrookeSad) {
+                const svg = document.getElementById('sadSvg');
+                if(svg) {
+                    audioManager.play('sad');
+                    svg.classList.add('cry-shake');
+                    const tears = svg.querySelector('.tear-gush');
+                    // if (tears) tears.style.display = 'block'; // Removed gush
+                    const dramaticTexts = currentLang === 'en' ? ["WAAAAAAH!!! 😭", "WHY NO GYM?!", "SO SAD!!"] : ["哇啊啊啊！！！😭", "为什么不健身？！", "好伤心！！"];
+                    safeSetText('mascotBubble', dramaticTexts[Math.floor(Math.random() * dramaticTexts.length)]); // Changed to update the bubble text
+                    setTimeout(() => { svg.classList.remove('cry-shake'); }, 500);
+                }
+            } else {
+                audioManager.play('happy');
+                const container = document.querySelector('.mascot-container');
+                if(container) {
+                    container.style.transform = "translateY(-10px)";
+                    setTimeout(() => container.style.transform = "translateY(0)", 200);
+                    
+                    const t = i18n[currentLang];
+                    const randomMascot = getRandomMascot(t, false);
+                    safeSetHTML('mascotSVG', randomMascot.svg);
+                    safeSetText('mascotBubble', randomMascot.text);
+                }
+            }
+        }
+
+        function renderPage() {
+            const t = i18n[currentLang];
+            const dateStr = selectedDate.toISOString().split('T')[0];
+            
+            safeSetText('displayDateRange', getDisplayDateRange(selectedDate, currentView, currentLang));
+            safeSetText('currentDateFull', getFormattedDate(dateStr, currentLang));
+            
+            if (currentView === 'week') generateWeekCalendar(selectedDate);
+            else if (currentView === 'month') generateMonthCalendar(selectedDate);
+            else if (currentView === 'year') generateYearCalendar(selectedDate);
+            
+            const data = workoutData[dateStr];
+            
+            // Logic for Empty State or Year View
+            if (!data || currentView === 'year') {
+                isBrookeSad = true;
+                const sadMascot = getRandomMascot(t, true);
+                
+                safeSetHTML('mascotSVG', sadMascot.svg);
+                safeSetText('mascotBubble', sadMascot.text);
+                safeAddClass('mascotBubble', 'bg-red-50');
+                safeAddClass('mascotBubble', 'border-red-200');
+                safeAddClass('mascotBubble', 'no-hat');
+                
+                safeSetDisplay('dataContent', 'none');
+                
+                if (currentView === 'year') {
+                     safeSetDisplay('emptyState', 'none');
+                     const mascotContainer = document.querySelector('.mascot-container');
+                     if(mascotContainer) mascotContainer.classList.add('opacity-0');
+                     safeSetText('completionRate', "-");
+                     safeSetDisplay('goalMetLabel', 'none');
+                } else {
+                    safeSetDisplay('emptyState', 'flex');
+                    const mascotContainer = document.querySelector('.mascot-container');
+                    if(mascotContainer) mascotContainer.classList.remove('opacity-0');
+                    safeSetDisplay('goalMetLabel', 'inline-block');
+                    
+                    safeSetText('completionRate', "0%");
+                    safeSetText('goalMetLabel', t.goalMissed);
+                    safeReplaceClass('goalMetLabel', 'bg-green-100', 'bg-gray-100');
+                    safeReplaceClass('goalMetLabel', 'text-green-600', 'text-gray-500');
+                }
+                
+                const badge = document.getElementById('streakBadge');
+                if(badge && badge.parentElement) {
+                    badge.parentElement.classList.replace('bg-yellow-100', 'bg-gray-100');
+                    badge.innerText = t.streakBroken;
+                }
+
+                return;
+            }
+
+            isBrookeSad = false;
+            const randomMascot = getRandomMascot(t, false);
+            
+            const mascotContainer = document.querySelector('.mascot-container');
+            if(mascotContainer) mascotContainer.classList.remove('opacity-0');
+            
+            safeSetDisplay('dataContent', 'block');
+            safeSetDisplay('emptyState', 'none');
+            safeSetDisplay('goalMetLabel', 'inline-block');
+            
+            // Don't auto-switch mascot on date change to avoid flickering, unless it was sad
+            if (document.getElementById('mascotBubble').classList.contains('bg-red-50')) {
+                safeSetHTML('mascotSVG', randomMascot.svg);
+                safeSetText('mascotBubble', randomMascot.text);
+            }
+            
+            const bubble = document.getElementById('mascotBubble');
+            if(bubble) {
+                bubble.classList.remove('bg-red-50');
+                bubble.classList.remove('border-red-200');
+                bubble.classList.remove('no-hat');
+            }
+            
+            safeSetText('completionRate', "100%");
+            safeSetText('goalMetLabel', t.goalMet);
+            safeReplaceClass('goalMetLabel', 'bg-gray-100', 'bg-green-100');
+            safeReplaceClass('goalMetLabel', 'text-gray-500', 'text-green-600');
+
+            const badge = document.getElementById('streakBadge');
+            if(badge && badge.parentElement) {
+                badge.parentElement.classList.replace('bg-gray-100', 'bg-yellow-100');
+                badge.innerText = t.streak;
+            }
+
+            safeSetText('totalTime', data.duration);
+            safeSetText('activeKcal', data.activeKcal);
+            safeSetText('workoutType', t.types[data.type] || data.type);
+            safeSetText('totalKcal', data.totalKcal);
+            safeSetText('recoveryHR', data.recoveryHR);
+            safeSetText('avgHRDisplay', data.avgHR);
+            safeSetText('maxHRDisplay', data.maxHR);
+
+            renderChart(data);
+            renderZones(data.zones, t);
+        }
+
+        function renderChart(data) {
+            if (!myChart) myChart = echarts.init(document.getElementById('mainChart'));
+            myChart.resize();
+            let chartData = [];
+            let xLabels = [];
+            const totalDuration = data.zones.reduce((a,b)=>a+b.time,0);
+            for(let i=0; i<=totalDuration; i+=2) {
+                let val = data.avgHR + Math.sin(i/5)*15 + Math.random()*5;
+                chartData.push(Math.round(val));
+                if (data.startTime) xLabels.push(addMinutes(data.startTime, i));
+                else xLabels.push(i + "m");
+            }
+            const option = {
+                grid: { top: 20, right: 20, bottom: 30, left: 20, containLabel: false },
+                tooltip: { 
+                    trigger: 'axis',
+                    formatter: function(params) { return `<div class="font-bold text-[#4b4b4b] text-sm">${params[0].name}<br/>${params[0].value} BPM</div>` },
+                    backgroundColor: '#fff', borderColor: '#fde047', borderWidth: 2, textStyle: { fontFamily: 'Nunito', fontSize: 14 }, padding: [8, 12], extraCssText: 'box-shadow: 0 4px 0 #fde047; border-radius: 12px;'
+                },
+                xAxis: { type: 'category', data: xLabels, show: true, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#9ca3af', fontSize: 11, interval: 'auto', fontFamily: 'Nunito' } },
+                yAxis: { type: 'value', min: 60, show: false },
+                series: [{ type: 'line', smooth: 0.5, showSymbol: false, animationEasing: 'elasticOut', data: chartData, lineStyle: { color: '#ff4b4b', width: 5, cap: 'round', join: 'round' }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(255, 75, 75, 0.15)' }, { offset: 1, color: 'rgba(255, 75, 75, 0)' }]), opacity: 1 } }]
+            };
+            myChart.setOption(option);
+        }
+
+        function renderZones(zones, t) {
+            const container = document.getElementById('zonesList');
+            if(!container) return;
+            container.innerHTML = '';
+            const total = zones.reduce((a,b)=>a+b.time,0);
+            zones.forEach(zone => {
+                const percent = ((zone.time / total) * 100).toFixed(0);
+                const zoneName = t.zones[zone.name] || zone.name;
+                container.innerHTML += `<div class="flex items-center gap-4 text-sm font-bold text-[#4b4b4b]"><span class="w-16 text-gray-400 text-xs uppercase tracking-wide text-right whitespace-nowrap">${zoneName}</span><div class="flex-grow h-4 bg-gray-100 rounded-full overflow-hidden border-b-2 border-gray-200"><div class="h-full rounded-full" style="width:${percent}%; background:${zone.color}"></div></div><span class="w-8 text-right font-extrabold">${percent}%</span></div>`;
+            });
+        }
+
+        document.getElementById('datePicker').addEventListener('change', (e) => { selectedDate = new Date(e.target.value); renderPage(); });
+        window.addEventListener('resize', () => myChart && myChart.resize());
+
+        setTimeout(() => { 
+            updateUITexts(); 
+            updateViewButtons(); 
+            selectedDate = new Date("2025-05-20"); 
+            renderPage(); 
+        }, 100);
+
+    </script>
+</body>
+</html>
